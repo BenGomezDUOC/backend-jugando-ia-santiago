@@ -1,5 +1,7 @@
 package cl.triskeledu.localizaciones.service;
 
+import cl.triskeledu.localizaciones.entity.Capsula;
+import cl.triskeledu.localizaciones.entity.ContenidoEducativo;
 import cl.triskeledu.localizaciones.entity.PuntoInteres;
 import cl.triskeledu.localizaciones.repository.PuntoInteresRepository;
 import cl.triskeledu.localizaciones.repository.ContenidoEducativoRepository;
@@ -89,16 +91,37 @@ public class PuntoInteresService {
 
     @Transactional
     public void eliminar(Long id) {
+        eliminar(id, false);
+    }
+
+    @Transactional
+    public void eliminar(Long id, boolean forzar) {
 
         PuntoInteres punto = obtenerPorId(id);
 
-        if (contenidoRepository.existsByPuntoId(id)
-                || capsulaRepository.existsByPuntoId(id)) {
+        if (!forzar) {
+            if (contenidoRepository.existsByPuntoId(id)
+                    || capsulaRepository.existsByPuntoId(id)) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "El punto turístico tiene contenidos o cápsulas asociados"
-            );
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "El punto turístico tiene contenidos o cápsulas asociados"
+                );
+            }
+        } else {
+            List<Capsula> capsulas = capsulaRepository.findByPuntoId(id);
+            if (!capsulas.isEmpty()) {
+                capsulaRepository.deleteAll(capsulas);
+            }
+
+            List<ContenidoEducativo> contenidos = contenidoRepository.findByPuntoId(id);
+            if (!contenidos.isEmpty()) {
+                for (ContenidoEducativo contenido : contenidos) {
+                    contenido.setPuntoId(null);
+                    contenido.setCodigoQr(null);
+                }
+                contenidoRepository.saveAll(contenidos);
+            }
         }
 
         puntoInteresRepository.delete(punto);

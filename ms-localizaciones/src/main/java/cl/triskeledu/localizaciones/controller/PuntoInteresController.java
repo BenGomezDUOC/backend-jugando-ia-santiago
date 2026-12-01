@@ -65,10 +65,11 @@ public class PuntoInteresController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable("id") Long id
+            @PathVariable("id") Long id,
+            @RequestParam(name = "forzar", defaultValue = "false") boolean forzar
     ) {
 
-        puntoInteresService.eliminar(id);
+        puntoInteresService.eliminar(id, forzar);
 
         return ResponseEntity.noContent().build();
     }

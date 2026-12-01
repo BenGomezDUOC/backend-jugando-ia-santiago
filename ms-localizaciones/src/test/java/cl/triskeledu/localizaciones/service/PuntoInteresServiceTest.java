@@ -104,4 +104,29 @@ class PuntoInteresServiceTest {
         assertDoesNotThrow(() -> puntoInteresService.eliminar(1L));
         verify(puntoInteresRepository, times(1)).delete(punto);
     }
+
+    @Test
+    @DisplayName("Permite eliminacion forzada borrando capsulas asociadas y desvinculando contenidos")
+    void testEliminar_forzadoConDependencias_exitoso() {
+        var capsula = new cl.triskeledu.localizaciones.entity.Capsula();
+        capsula.setId(10L);
+        capsula.setPuntoId(1L);
+
+        var contenido = new cl.triskeledu.localizaciones.entity.ContenidoEducativo();
+        contenido.setId(20L);
+        contenido.setPuntoId(1L);
+        contenido.setCodigoQr("QR_TEST");
+
+        when(puntoInteresRepository.findById(1L)).thenReturn(Optional.of(punto));
+        when(capsulaRepository.findByPuntoId(1L)).thenReturn(List.of(capsula));
+        when(contenidoEducativoRepository.findByPuntoId(1L)).thenReturn(List.of(contenido));
+
+        assertDoesNotThrow(() -> puntoInteresService.eliminar(1L, true));
+
+        verify(capsulaRepository, times(1)).deleteAll(List.of(capsula));
+        verify(contenidoEducativoRepository, times(1)).saveAll(List.of(contenido));
+        assertNull(contenido.getPuntoId());
+        assertNull(contenido.getCodigoQr());
+        verify(puntoInteresRepository, times(1)).delete(punto);
+    }
 }
