@@ -1,4 +1,5 @@
 @echo off
+setlocal enabledelayedexpansion
 title Aprendo con IA en Santiago - Backend (Microservicios + Eureka + Gateway)
 cls
 echo =======================================================================
@@ -13,12 +14,63 @@ echo   4. ms-premios      : http://localhost:8082  (Gamificacion y Recompensas)
 echo   5. ms-localizaciones: http://localhost:8083 (POIs, Capsulas e Imagenes)
 echo.
 echo NOTA: La aplicacion Android se conecta directamente al API Gateway (8080).
-echo Requiere MySQL en puerto 3306.
+echo Requiere MySQL en puerto 3306 (o variable MYSQL_PORT).
 echo =======================================================================
 echo.
 
-set DIR=%~dp0
+set "DIR=%~dp0"
 cd /d "%DIR%"
+
+REM 1) Verificar si falta algun JAR o si se solicito recompilar (--compilar)
+set "FALTA_JAR=0"
+if /I "%~1"=="--compilar" set "FALTA_JAR=1"
+if not exist "eureka-server\target\eureka-server-1.0.0-SNAPSHOT.jar" set "FALTA_JAR=1"
+if not exist "ms-clientes\target\ms-clientes-1.0.0-SNAPSHOT.jar" set "FALTA_JAR=1"
+if not exist "ms-localizaciones\target\ms-localizaciones-1.0.0-SNAPSHOT.jar" set "FALTA_JAR=1"
+if not exist "ms-premios\target\ms-premios-1.0.0-SNAPSHOT.jar" set "FALTA_JAR=1"
+if not exist "api-gateway\target\api-gateway-1.0.0-SNAPSHOT.jar" set "FALTA_JAR=1"
+
+if "%FALTA_JAR%"=="1" (
+    echo [0/5] Faltan archivos JAR en target\ ^(o se solicito recompilar^). Compilando con Maven...
+    call "%DIR%mvnw.cmd" clean package -DskipTests
+    if errorlevel 1 (
+        echo.
+        echo [ERROR] No se pudieron generar los archivos JAR con Maven.
+        pause
+        exit /b 1
+    )
+    echo.
+)
+
+REM 2) Verificar si MySQL escucha en el puerto configurado
+set "DB_PORT=%MYSQL_PORT%"
+if "%DB_PORT%"=="" set "DB_PORT=3306"
+netstat -ano | findstr /R ":%DB_PORT% .*LISTENING" >nul
+if errorlevel 1 (
+    echo [AVISO] No se detecta MySQL escuchando en el puerto %DB_PORT%.
+    echo         Asegurate de iniciar MySQL ^(XAMPP o servicio^) para que los microservicios no fallen.
+    echo.
+)
+
+REM 3) Configurar adb reverse tcp:8080 tcp:8080 automaticamente si hay telefono Android conectado
+set "ADB_EXE="
+where adb >nul 2>&1
+if not errorlevel 1 (
+    set "ADB_EXE=adb"
+) else if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" (
+    set "ADB_EXE=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
+)
+
+if defined ADB_EXE (
+    for /f "skip=1 tokens=1,2" %%A in ('"%ADB_EXE%" devices 2^>nul') do (
+        if "%%B"=="device" (
+            "%ADB_EXE%" -s %%A reverse tcp:8080 tcp:8080 >nul 2>&1
+            if not errorlevel 1 (
+                echo [USB] Tunel adb reverse tcp:8080 configurado en %%A.
+            )
+        )
+    )
+)
 
 echo [1/5] Levantando Eureka Server (8761)...
 start "Eureka Server (8761)" cmd /k "cd /d "%DIR%" && java -jar eureka-server\target\eureka-server-1.0.0-SNAPSHOT.jar"
@@ -47,6 +99,7 @@ echo.
 echo =======================================================================
 echo Listo. Los 5 servicios se abrieron en ventanas independientes.
 echo Para detenerlos, simplemente cierra sus ventanas correspondientes.
+echo Tip: Usa "iniciar_servicios.bat --compilar" si cambiaste codigo del backend.
 echo =======================================================================
 echo.
 pause
