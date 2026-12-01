@@ -91,3 +91,26 @@ Write-Host ""
 Write-Host "=======================================================================" -ForegroundColor Cyan
 Write-Host "Listo. Todos los servicios iniciados en ventanas independientes." -ForegroundColor Cyan
 Write-Host "=======================================================================" -ForegroundColor Cyan
+
+if ($adbPath) {
+    Write-Host ""
+    Write-Host "[USB] Monitor automatico de cable USB activo (reaplica adb reverse tcp:8080 al reconectar)." -ForegroundColor Green
+    Write-Host "      Presiona Ctrl+C para detener el monitor cuando termines." -ForegroundColor Gray
+    while ($true) {
+        $deviceLines = & $adbPath devices 2>$null | Select-Object -Skip 1
+        foreach ($line in $deviceLines) {
+            $parts = $line.Trim() -split "\s+"
+            if ($parts.Count -ge 2 -and $parts[1] -eq "device") {
+                $serial = $parts[0]
+                $revList = & $adbPath -s $serial reverse --list 2>$null
+                if (-not ($revList -match "tcp:8080")) {
+                    & $adbPath -s $serial reverse tcp:8080 tcp:8080 2>$null
+                    if ($LASTEXITCODE -eq 0) {
+                        Write-Host "[USB] Tunel adb reverse tcp:8080 restaurado en $serial." -ForegroundColor Green
+                    }
+                }
+            }
+        }
+        Start-Sleep -Seconds 3
+    }
+}

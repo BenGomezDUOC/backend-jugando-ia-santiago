@@ -102,4 +102,27 @@ echo Para detenerlos, simplemente cierra sus ventanas correspondientes.
 echo Tip: Usa "iniciar_servicios.bat --compilar" si cambiaste codigo del backend.
 echo =======================================================================
 echo.
-pause
+
+if not defined ADB_EXE (
+    pause
+    exit /b 0
+)
+
+echo [USB] Monitor automatico de cable USB activo ^(reaplica adb reverse tcp:8080 al reconectar^).
+echo       Cierra esta ventana o presiona Ctrl+C cuando termines de probar.
+echo.
+
+:usb_watch
+for /f "skip=1 tokens=1,2" %%A in ('"%ADB_EXE%" devices 2^>nul') do (
+    if "%%B"=="device" (
+        "%ADB_EXE%" -s %%A reverse --list 2>nul | findstr /C:"tcp:8080" >nul
+        if errorlevel 1 (
+            "%ADB_EXE%" -s %%A reverse tcp:8080 tcp:8080 >nul 2>&1
+            if not errorlevel 1 (
+                echo [USB] Tunel adb reverse tcp:8080 restaurado en %%A.
+            )
+        )
+    )
+)
+ping 127.0.0.1 -n 4 >nul
+goto usb_watch
