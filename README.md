@@ -129,18 +129,20 @@ En la terminal del proyecto Android:
 
 ## 6. Captura del APK Firmado y Llave (.jks)
 
-La aplicación ha sido empaquetada y firmada digitalmente para su distribución en producción bajo los esquemas de seguridad **v2 y v3** de Android.
+La aplicación ha sido empaquetada y firmada digitalmente mediante el esquema de seguridad **v2** de Android.
 
-* **Ruta del APK firmado:** `app/build/outputs/apk/release/app-release.apk`
-* **Ruta de la llave criptográfica:** `keystore/release.jks`
-* **Alias de la llave:** `triskeledu-release`
-* **Entidad Emisora del Certificado:** `CN=Triskeledu SpA, OU=Informatica, O=Duoc UC, L=Santiago, ST=Santiago, C=CL`
-* **Algoritmo de Clave:** RSA 2048 bits / Validez 10.000 días
-* **Huella Digital SHA-256:** `b02e0ddfc6a241ef1eedcc01d07aac3ab3b363143f5e40263ea03c1b576af1f4`
-* **Comando de verificación oficial:**
-  ```cmd
-  apksigner verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
-  ```
+- **Ruta del APK firmado:** `app/build/outputs/apk/release/app-release.apk`
+- **Archivo de la llave criptográfica:** `release-keystore.jks`
+- **Alias de la llave:** `aprendo_ia_key`
+- **Entidad emisora del certificado:** `CN=TriskelEdu, OU=Desarrollo, O=AprendoIA, L=Santiago, ST=RM, C=CL`
+- **Algoritmo de clave:** RSA 2048 bits
+- **Validez:** 10.000 días
+- **Huella digital SHA-256:** `250532c2d3111cf02ed644b81d6437a413d9c00184cb8c88cedf28845ee29367`
+- **Comando de verificación:**
+
+  `apksigner verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk`
+
+Se verificó correctamente la firma del APK y se comprobó que su huella digital SHA-256 coincide con la del certificado de la llave generada.
 
 ### 🖼️ Evidencia del APK Firmado y Llave .jks
 
